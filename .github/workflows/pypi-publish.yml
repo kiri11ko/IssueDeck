@@ -1,9 +1,9 @@
 name: pypi-publish
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
+  # Fork (kiri11ko): tag push trigger removed so local build tags
+  # (v0.8.0-kl.N) never reach PyPI. Manual dispatch stays gated by
+  # the PYPI_PUBLISH repository variable.
   workflow_dispatch:
     inputs:
       tag:
