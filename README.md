@@ -2,6 +2,11 @@
 
 English | [简体中文](README.zh-CN.md)
 
+> This is a fork of [xq520mmy/IssueDeck](https://github.com/xq520mmy/IssueDeck)
+> (MIT license) with small local changes by kiri11ko. Fork builds live on the
+> `kl/0.8` branch and are tagged `v0.8.0-kl.N`; the build label is visible in
+> the `/readyz` response as the `build` field.
+
 [![CI](https://github.com/xq520mmy/IssueDeck/actions/workflows/ci.yml/badge.svg)](https://github.com/xq520mmy/IssueDeck/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/xq520mmy/IssueDeck?display_name=tag)](https://github.com/xq520mmy/IssueDeck/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
