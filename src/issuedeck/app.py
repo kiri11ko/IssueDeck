@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 
-from issuedeck import __version__
+from issuedeck import __build__, __version__
 from issuedeck.core.auth import BearerTokenCredential, BearerTokenMiddleware
 from issuedeck.core.config import (
     ConfigRegistry,
@@ -151,13 +151,14 @@ def create_app(server_toml: Path | str) -> FastAPI:
 
     @app.get("/healthz")
     async def healthz():
-        return {"status": "ok", "version": __version__}
+        return {"status": "ok", "version": __version__, "build": __build__}
 
     @app.get("/readyz")
     async def readyz():
         return {
             "status": "ready",
             "version": __version__,
+            "build": __build__,
             "projects": len(registry.all_projects()),
         }
 
