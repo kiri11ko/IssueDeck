@@ -277,3 +277,67 @@ class ImportBatch(Base):
         Index("ix_import_batches_project_created", "project_key", "created_at"),
         Index("ix_import_batches_project_source", "project_key", "source_type"),
     )
+
+
+class WikiPage(Base):
+    """One wiki page per (project_key, local_id), attached to a tracker item.
+
+    `local_id` stores the item code as a copy (not a hard link): the page
+    survives soft item deletion, and `item_pk` is only a soft reference that
+    becomes NULL when the item row is gone.
+    """
+
+    __tablename__ = "wiki_pages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    item_pk: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("items.pk", ondelete="SET NULL"), nullable=True,
+    )
+    local_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    stage: Mapped[str] = mapped_column(String(32), nullable=False)
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    metadata_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    agent_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    created_at: Mapped[str] = mapped_column(String(40), nullable=False)
+    updated_at: Mapped[str] = mapped_column(String(40), nullable=False)
+
+    item: Mapped[Item | None] = relationship()
+    revisions: Mapped[list[WikiPageRevision]] = relationship(
+        cascade="all, delete-orphan",
+        order_by="WikiPageRevision.revision.desc()",
+    )
+
+    __table_args__ = (
+        UniqueConstraint("project_key", "local_id", name="uq_wiki_pages_project_local"),
+        Index(
+            "ix_wiki_pages_project_stage_updated",
+            "project_key", "stage", "updated_at",
+        ),
+        Index("ix_wiki_pages_item", "item_pk"),
+    )
+
+
+class WikiPageRevision(Base):
+    """Immutable snapshot of one wiki page revision (newest first in lists)."""
+
+    __tablename__ = "wiki_page_revisions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    page_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("wiki_pages.id", ondelete="CASCADE"), nullable=False,
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    stage: Mapped[str] = mapped_column(String(32), nullable=False)
+    agent_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    metadata_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[str] = mapped_column(String(40), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("page_id", "revision", name="uq_wiki_page_revisions_page_rev"),
+        Index("ix_wiki_page_revisions_page_created", "page_id", "created_at"),
+    )
