@@ -54,6 +54,8 @@ Daily triage shortcuts are documented in
 [Keyboard Shortcuts](docs/keyboard-shortcuts.md).
 Agent handoffs and progress tracking are covered in
 [Agent Work Sessions](docs/agent-work-sessions.md).
+Per-item wiki pages with revision history are covered in
+[Wiki Pages](docs/wiki.md).
 GitHub backlog imports are covered in
 [GitHub Issues Import](docs/github-issues-import.md).
 Dashboard CSV, JSON, and Markdown uploads are covered in
@@ -74,6 +76,8 @@ Project snapshots are covered in
   ship tracked work, including custom fields, without scraping Markdown.
 - Agent Work Sessions track which agent is working on which item, the goal,
   progress updates, and the final outcome.
+- Wiki pages store a per-item markdown document with stages, revision
+  history, and timeline events, written by agents through REST or the CLI.
 - Multi-project: one SQLite DB holds items for any number of projects, keyed by
   `project_key`. Each project has its own `kinds`, `statuses`, `branches`,
   and numeric ID prefix (e.g. `FEAT-0001`, `BUG-0003`).

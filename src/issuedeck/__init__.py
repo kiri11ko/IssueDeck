@@ -2,4 +2,4 @@
 
 __version__ = "0.8.0"
 # Local fork build label (kiri11ko), bumped on each fork release.
-__build__ = "kl.1"
+__build__ = "kl.2"

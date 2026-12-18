@@ -7,6 +7,14 @@ versioning once public releases begin.
 
 ## [Unreleased]
 
+### Added
+
+- Added wiki pages: one markdown page per item, keyed by the item code, with
+  stage (`draft`/`final`/`wontfix`), revision history, and `wiki_page_saved`
+  / `wiki_page_deleted` activity events. REST under
+  `/api/v1/projects/{project_key}/wiki`, migration `0007_kl_wiki`
+  (downgradable to `0006`), new `issuedeck wiki-*` CLI commands.
+
 ## [0.8.0] - 2026-05-02
 
 ### Added
