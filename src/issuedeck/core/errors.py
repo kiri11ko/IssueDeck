@@ -40,6 +40,11 @@ class WorkSessionNotFound(IssueDeckError):
     http_status = 404
 
 
+class WikiPageNotFound(IssueDeckError):
+    code = "wiki_page_not_found"
+    http_status = 404
+
+
 class InvalidKind(IssueDeckError):
     code = "invalid_kind"
     http_status = 422
