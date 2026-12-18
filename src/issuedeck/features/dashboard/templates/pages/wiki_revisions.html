@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t("wiki.revisions_title") }} — {{ wiki_page.local_id }} — {{ project.name }} — IssueDeck{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl">
+  {# ── Page header ── #}
+  <div class="flex flex-col gap-2">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ t("wiki.revisions_title") }}</h1>
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      <a href="/dashboard/{{ project_key }}/items/{{ wiki_page.local_id }}"
+         class="font-mono font-medium text-primary-600 dark:text-primary-400 hover:underline">
+        {{ wiki_page.local_id }}
+      </a>
+      <span class="mx-1 text-gray-300 dark:text-gray-600">/</span>
+      <span class="text-gray-900 dark:text-gray-100 font-medium">{{ wiki_page.title }}</span>
+    </p>
+  </div>
+
+  {# ── Revisions list ── #}
+  <div class="rounded-lg border border-gray-200 dark:border-gray-800
+              bg-white dark:bg-gray-900 shadow-sm">
+    <div class="px-5 py-3 border-b border-gray-200 dark:border-gray-800">
+      <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ t("wiki.revisions_title") }}</h2>
+    </div>
+    <div class="px-5 py-4">
+      {% if wiki_revisions %}
+        <ol class="divide-y divide-gray-100 dark:divide-gray-800">
+          {% for rev in wiki_revisions %}
+            <li class="py-3 first:pt-0 last:pb-0">
+              <a href="/dashboard/{{ project_key }}/items/{{ wiki_page.local_id }}/wiki/revisions/{{ rev.revision }}"
+                 class="group flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
+                    {{ t("wiki.view_revision") }} {{ rev.revision }}
+                  </span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium
+                               {% if rev.stage == 'final' %}
+                                 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300
+                               {% elif rev.stage == 'wontfix' %}
+                                 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400
+                               {% else %}
+                                 bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300
+                               {% endif %}">
+                    {{ t("wiki.stage." ~ rev.stage) }}
+                  </span>
+                  <span class="text-xs text-gray-500 dark:text-gray-400">{{ rev.agent_name }}</span>
+                </div>
+                <time class="text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap"
+                      datetime="{{ rev.created_at }}">
+                  {{ rev.created_at[:16] | replace('T', ' ') }}
+                </time>
+              </a>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="text-sm text-gray-400 dark:text-gray-600 italic">{{ t("wiki.no_matches") }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ── Back links ── #}
+  <div class="flex flex-wrap items-center gap-4">
+    <a href="/dashboard/{{ project_key }}/items/{{ wiki_page.local_id }}"
+       class="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+      ← {{ t("wiki.back_to_item") }}
+    </a>
+    <a href="/dashboard/{{ project_key }}/wiki"
+       class="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:underline transition-colors">
+      {{ t("wiki.page_title") }}
+    </a>
+  </div>
+</div>
+{% endblock %}

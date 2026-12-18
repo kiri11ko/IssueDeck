@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t("wiki.view_revision") }} {{ wiki_revision.revision }} — {{ wiki_page.local_id }} — {{ project.name }} — IssueDeck{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl">
+  {# ── Page header ── #}
+  <div class="flex flex-col gap-2">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+      {{ t("wiki.view_revision") }} {{ wiki_revision.revision }}
+    </h1>
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      <a href="/dashboard/{{ project_key }}/items/{{ wiki_page.local_id }}"
+         class="font-mono font-medium text-primary-600 dark:text-primary-400 hover:underline">
+        {{ wiki_page.local_id }}
+      </a>
+      <span class="mx-1 text-gray-300 dark:text-gray-600">/</span>
+      <span class="text-gray-900 dark:text-gray-100 font-medium">{{ wiki_page.title }}</span>
+    </p>
+    <div class="flex flex-wrap items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+      <span>{{ t("wiki.revision_of") }} {{ wiki_revision.revision }}</span>
+      <span aria-hidden="true">·</span>
+      <time datetime="{{ wiki_revision.created_at }}">{{ wiki_revision.created_at[:16] | replace('T', ' ') }}</time>
+      <span aria-hidden="true">·</span>
+      <span>{{ wiki_revision.agent_name }}</span>
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium
+                   {% if wiki_revision.stage == 'final' %}
+                     bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300
+                   {% elif wiki_revision.stage == 'wontfix' %}
+                     bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400
+                   {% else %}
+                     bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300
+                   {% endif %}">
+        {{ t("wiki.stage." ~ wiki_revision.stage) }}
+      </span>
+    </div>
+  </div>
+
+  {# ── Revision body ── #}
+  <div class="rounded-lg border border-gray-200 dark:border-gray-800
+              bg-white dark:bg-gray-900 shadow-sm">
+    <div class="px-5 py-4">
+      <script type="text/template" id="wiki-md-source">{{ wiki_revision.body }}</script>
+      <div id="wiki-md-rendered"
+           class="prose prose-sm dark:prose-invert max-w-none
+                  prose-headings:text-gray-900 dark:prose-headings:text-gray-100
+                  prose-headings:font-semibold
+                  prose-h1:text-xl prose-h1:border-b prose-h1:border-gray-200 prose-h1:dark:border-gray-700 prose-h1:pb-2
+                  prose-h2:text-lg
+                  prose-p:text-gray-700 prose-p:dark:text-gray-300
+                  prose-a:text-primary-600 prose-a:dark:text-primary-400
+                  prose-code:text-sm prose-code:bg-gray-100 prose-code:dark:bg-gray-800
+                  prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono
+                  prose-pre:bg-gray-50 prose-pre:dark:bg-gray-800 prose-pre:border prose-pre:border-gray-200 prose-pre:dark:border-gray-700 prose-pre:rounded-lg
+                  prose-li:text-gray-700 prose-li:dark:text-gray-300
+                  prose-blockquote:border-primary-300 prose-blockquote:dark:border-primary-700
+                  prose-img:rounded-lg prose-img:shadow-sm
+                  prose-table:text-sm
+                  prose-th:bg-gray-50 prose-th:dark:bg-gray-800
+                  prose-td:border-gray-200 prose-td:dark:border-gray-700">
+      </div>
+    </div>
+  </div>
+
+  {# ── Back links ── #}
+  <div class="flex flex-wrap items-center gap-4">
+    <a href="/dashboard/{{ project_key }}/items/{{ wiki_page.local_id }}"
+       class="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
+      ← {{ t("wiki.back_to_item") }}
+    </a>
+    <a href="/dashboard/{{ project_key }}/items/{{ wiki_page.local_id }}/wiki/revisions"
+       class="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:underline transition-colors">
+      {{ t("wiki.revisions_title") }}
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Render markdown body from hidden template
+  var sourceEl = document.getElementById('wiki-md-source');
+  var renderEl = document.getElementById('wiki-md-rendered');
+  if (sourceEl && renderEl) {
+    renderEl.innerHTML = marked.parse(sourceEl.textContent);
+    renderEl.querySelectorAll('a').forEach(function(link) {
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+    });
+  }
+});
+</script>
+{% endblock %}

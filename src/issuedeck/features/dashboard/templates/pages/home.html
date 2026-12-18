@@ -250,6 +250,48 @@
     {% endif %}
   </div>
 
+  {# ── Recent wiki pages ──────────────────────────────────────────── #}
+  {% if recent_wiki_pages %}
+  <div class="bg-white dark:bg-ledger-darkPanel rounded-md border border-ledger-line dark:border-ledger-darkLine">
+    <div class="px-5 py-4 border-b border-ledger-line dark:border-ledger-darkLine bg-ledger-surfaceAlt dark:bg-ledger-darkPanelAlt">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-white">{{ t("home.wiki_title") }}</h2>
+    </div>
+
+    <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+      {% for page in recent_wiki_pages %}
+        <li class="px-5 py-3 hover:bg-primary-50/40 dark:hover:bg-primary-950/20 transition-colors">
+          <div class="flex items-center gap-3 min-w-0">
+            {# Project name #}
+            <span class="flex-shrink-0 text-xs font-medium text-gray-400 dark:text-gray-500">
+              {{ page.project_key }}
+            </span>
+
+            {# Local ID #}
+            <span class="flex-shrink-0 text-xs font-mono text-gray-400 dark:text-gray-500">
+              {{ page.local_id }}
+            </span>
+
+            {# Page title — clickable, goes to the item card #}
+            <a href="/dashboard/{{ page.project_key }}/items/{{ page.local_id }}"
+               class="truncate text-sm font-semibold text-gray-900 dark:text-white hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
+              {{ page.title }}
+            </a>
+
+            {# Spacer #}
+            <span class="flex-1"></span>
+
+            {# Updated time #}
+            <time class="flex-shrink-0 text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap"
+                  datetime="{{ page.updated_at }}">
+              {{ page.updated_at[:16] | replace('T', ' ') }}
+            </time>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
 </div>
 
 {# ── Chart.js initialization ─────────────────────────────────────── #}

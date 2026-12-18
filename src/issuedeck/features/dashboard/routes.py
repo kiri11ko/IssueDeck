@@ -23,7 +23,7 @@ from issuedeck.core.auth import (
     make_dashboard_session_cookie,
 )
 from issuedeck.core.config import ProjectConfig
-from issuedeck.core.errors import ConfigError, IssueDeckError
+from issuedeck.core.errors import ConfigError, IssueDeckError, WikiPageNotFound
 from issuedeck.features.dashboard.helpers import (
     all_tags,
     count_by_field,
@@ -90,6 +90,8 @@ from issuedeck.features.relationships.repo import RelationshipRepo
 from issuedeck.features.relationships.service import RelationshipService
 from issuedeck.features.search.repo import SearchRepo
 from issuedeck.features.search.service import SearchService
+from issuedeck.features.wiki.repo import WikiPageRepo
+from issuedeck.features.wiki.service import WikiPageService
 from issuedeck.features.work_sessions.repo import WorkSessionRepo
 from issuedeck.features.work_sessions.service import WorkSessionService
 
@@ -110,6 +112,7 @@ RELATION_TYPE_FORM = Form([])
 NEXT_QUERY = Query("/dashboard/")
 NEXT_FORM = Form("/dashboard/")
 SOURCE_FILE_FORM = File(...)
+WIKI_STAGE_QUERY = Query(None, alias="stage")
 
 WORK_QUEUE_KEYS = {
     "recent",
@@ -162,6 +165,20 @@ def _work_session_svc(request: Request):
     return (
         WorkSessionService(
             WorkSessionRepo(session),
+            ItemRepo(session),
+            registry,
+            session,
+        ),
+        session,
+    )
+
+
+def _wiki_svc(request: Request):
+    session = request.app.state.session_factory()
+    registry = request.app.state.registry
+    return (
+        WikiPageService(
+            WikiPageRepo(session),
             ItemRepo(session),
             registry,
             session,
@@ -1063,6 +1080,12 @@ async def project_overview(project_key: str, request: Request):
     finally:
         await session.close()
 
+    wiki_svc, session = _wiki_svc(request)
+    try:
+        recent_wiki_pages = await wiki_svc.recent_pages(limit=10)
+    finally:
+        await session.close()
+
     project = registry.project(project_key)
 
     # Build chart data
@@ -1085,6 +1108,7 @@ async def project_overview(project_key: str, request: Request):
         kind_counts=kind_counts,
         recent_items=recent.items,
         active_work_sessions=active_work_sessions.sessions,
+        recent_wiki_pages=recent_wiki_pages,
         show_setup_checklist=total <= 8,
         setup_checklist_steps=_overview_onboarding_steps(
             project_key, project, total, status_counts,
@@ -1974,11 +1998,28 @@ async def item_detail(project_key: str, local_id: str, request: Request):
     finally:
         await session.close()
 
+    wiki_svc, session = _wiki_svc(request)
+    try:
+        try:
+            wiki_page = await wiki_svc.get(project_key, local_id)
+            wiki_revisions_response = await wiki_svc.list_revisions(
+                project_key, local_id, limit=6,
+            )
+            wiki_revisions = wiki_revisions_response.revisions
+        except WikiPageNotFound:
+            wiki_page = None
+            wiki_revisions = []
+    finally:
+        await session.close()
+
     return render(
         "pages/item_detail.html", request,
         **_ctx(request, project_key),
         item=item,
         work_sessions=work_sessions.sessions,
+        wiki_page=wiki_page,
+        wiki_revisions=wiki_revisions[:5],
+        wiki_has_more=len(wiki_revisions) > 5,
         active_page="detail",
     )
 
@@ -2012,6 +2053,58 @@ async def add_item_event(
         )
     return RedirectResponse(
         url=f"/dashboard/{project_key}/items/{local_id}", status_code=303,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Wiki revisions (read-only)
+# ---------------------------------------------------------------------------
+
+@router.get("/{project_key}/items/{local_id}/wiki/revisions")
+async def wiki_revisions_page(
+    project_key: str, local_id: str, request: Request,
+):
+    registry = request.app.state.registry
+    registry.project(project_key)  # 404 if missing
+
+    wiki_svc, session = _wiki_svc(request)
+    try:
+        page = await wiki_svc.get(project_key, local_id)
+        revisions_response = await wiki_svc.list_revisions(
+            project_key, local_id, limit=200,
+        )
+    finally:
+        await session.close()
+
+    return render(
+        "pages/wiki_revisions.html", request,
+        **_ctx(request, project_key),
+        wiki_page=page,
+        wiki_revisions=revisions_response.revisions,
+        active_page="wiki",
+    )
+
+
+@router.get("/{project_key}/items/{local_id}/wiki/revisions/{revision:int}")
+async def wiki_revision_page(
+    project_key: str, local_id: str, revision: int, request: Request,
+):
+    registry = request.app.state.registry
+    registry.project(project_key)  # 404 if missing
+
+    wiki_svc, session = _wiki_svc(request)
+    try:
+        page = await wiki_svc.get(project_key, local_id)
+        rev = await wiki_svc.get_revision(project_key, local_id, revision)
+    finally:
+        await session.close()
+
+    return render(
+        "pages/wiki_revision.html", request,
+        **_ctx(request, project_key),
+        wiki_page=page,
+        wiki_revision=rev,
+        active_page="wiki_revision",
     )
 
 
@@ -2234,6 +2327,61 @@ async def search_page(
         items=items,
         next_cursor=next_cursor,
         active_page="search",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Project wiki (read-only)
+# ---------------------------------------------------------------------------
+
+WIKI_STAGES = ["draft", "final", "wontfix"]
+
+
+@router.get("/{project_key}/wiki")
+async def wiki_page(
+    project_key: str, request: Request,
+    stage: list[str] | None = WIKI_STAGE_QUERY,
+    q: str = "",
+    limit: int = 50,
+    after: str | None = None,
+):
+    registry = request.app.state.registry
+    registry.project(project_key)  # 404 if missing
+
+    selected_stages = [s for s in (stage or []) if s in WIKI_STAGES]
+
+    svc, session = _wiki_svc(request)
+    try:
+        result = await svc.list_pages(
+            project_key,
+            stages=selected_stages,
+            query=q.strip() or None,
+            limit=limit,
+            after=after,
+        )
+    finally:
+        await session.close()
+
+    is_htmx = request.headers.get("HX-Request") == "true"
+
+    filter_params = urlencode(
+        [("stage", s) for s in selected_stages] + ([("q", q)] if q.strip() else []),
+    )
+    wiki_base_url = f"/dashboard/{project_key}/wiki"
+    if filter_params:
+        wiki_base_url = f"{wiki_base_url}?{filter_params}"
+
+    return render(
+        "pages/wiki.html", request,
+        is_htmx=is_htmx,
+        partial_template="components/wiki_rows.html" if is_htmx else None,
+        **_ctx(request, project_key),
+        q=q,
+        selected_stages=selected_stages,
+        pages=result.pages,
+        next_cursor=result.next_cursor,
+        wiki_base_url=wiki_base_url,
+        active_page="wiki",
     )
 
 

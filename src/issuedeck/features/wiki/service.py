@@ -152,6 +152,7 @@ class WikiPageService:
         *,
         stages: list[str] | None = None,
         local_id: str | None = None,
+        query: str | None = None,
         limit: int = 50,
         after: str | None = None,
     ) -> WikiPageListResponse:
@@ -165,6 +166,7 @@ class WikiPageService:
             project_key,
             stages=stages,
             local_id=local_id,
+            query=query,
             limit=limit + 1,
             after_updated_at=after_ts,
             after_pk=after_pk,
@@ -179,6 +181,31 @@ class WikiPageService:
             next_cursor=next_cursor,
             limit=limit,
         )
+
+    async def recent_pages(
+        self, *, limit: int = 10,
+    ) -> list[WikiPageSummary]:
+        """Newest pages across all projects, for the dashboard home card."""
+        rows = await self._repo.recent_pages(limit)
+        return [self._to_summary(row) for row in rows]
+
+    async def get_revision(
+        self, project_key: str, local_id: str, revision: int,
+    ) -> WikiPageRevisionOut:
+        self._registry.project(project_key)
+        page = await self._load_page(project_key, local_id)
+        row = await self._repo.get_revision(page.id, revision)
+        if row is None:
+            raise WikiPageNotFound(
+                f"wiki revision {revision} of page {local_id} not found "
+                f"in project '{project_key}'",
+                details={
+                    "project_key": project_key,
+                    "local_id": local_id,
+                    "revision": revision,
+                },
+            )
+        return self._to_revision(row)
 
     async def list_revisions(
         self, project_key: str, local_id: str, *, limit: int = 100,

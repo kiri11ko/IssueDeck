@@ -1,0 +1,88 @@
+{# ── Wiki pages table (read-only) ──
+   Full page: inside pages/wiki.html (#wiki-results).
+   HTMX partial: rendered standalone when the filters change / load more.
+   Variables: q, selected_stages, pages, next_cursor, wiki_base_url, project_key, t()
+#}
+
+{% if pages %}
+  <div class="overflow-x-auto rounded-md border border-ledger-line dark:border-ledger-darkLine
+              bg-white dark:bg-ledger-darkPanel">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-ledger-line dark:border-ledger-darkLine
+                   bg-ledger-surfaceAlt dark:bg-ledger-darkPanelAlt">
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">
+            {{ t("wiki.col_id") }}
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+            {{ t("wiki.col_title") }}
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-28">
+            {{ t("wiki.col_stage") }}
+          </th>
+          <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-36">
+            {{ t("wiki.col_updated") }}
+          </th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-ledger-line dark:divide-ledger-darkLine">
+        {% for page in pages %}
+          <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+            <td class="px-4 py-3">
+              <a href="/dashboard/{{ page.project_key }}/items/{{ page.local_id }}"
+                 class="text-xs font-mono font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                {{ page.local_id }}
+              </a>
+            </td>
+            <td class="px-4 py-3">
+              <a href="/dashboard/{{ page.project_key }}/items/{{ page.local_id }}"
+                 class="text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-primary-700 dark:hover:text-primary-300 hover:underline transition-colors">
+                {{ page.title }}
+              </a>
+            </td>
+            <td class="px-4 py-3">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                           {% if page.stage == 'final' %}
+                             bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300
+                           {% elif page.stage == 'wontfix' %}
+                             bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400
+                           {% else %}
+                             bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300
+                           {% endif %}">
+                {{ t("wiki.stage." ~ page.stage) }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                {{ page.updated_at[:16] | replace('T', ' ') }}
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% with pagination_target="#wiki-results" %}
+    {% include "components/pagination.html" %}
+  {% endwith %}
+{% elif q.strip() or selected_stages %}
+  {# ── Filters applied, nothing matched ── #}
+  <div class="flex flex-col items-center gap-3 py-16">
+    <svg class="w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round"
+            d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+    </svg>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("wiki.no_matches") }}</p>
+  </div>
+{% else %}
+  {# ── Empty project wiki ── #}
+  <div class="flex flex-col items-center gap-3 py-16">
+    <svg class="w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round"
+            d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+    </svg>
+    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t("wiki.empty_title") }}</h3>
+    <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("wiki.empty_body") }}</p>
+  </div>
+{% endif %}

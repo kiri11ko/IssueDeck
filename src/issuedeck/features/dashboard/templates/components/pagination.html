@@ -4,11 +4,13 @@
    Variables:
      next_cursor — str | None  (the cursor value for the next page)
      base_url    — str         (the URL to append ?after= to, e.g. /dashboard/myproj/search?q=foo)
+     pagination_target — str   (optional hx-target selector, e.g. #wiki-results)
 #}
 
 {% if next_cursor %}
   <div class="flex justify-center pt-4">
     <button hx-get="{{ base_url }}{% if '?' in base_url %}&{% else %}?{% endif %}after={{ next_cursor }}"
+            {% if pagination_target %}hx-target="{{ pagination_target }}"{% endif %}
             hx-swap="innerHTML"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
                    text-primary-600 dark:text-primary-400

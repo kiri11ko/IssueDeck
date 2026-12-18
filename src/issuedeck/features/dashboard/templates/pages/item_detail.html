@@ -300,6 +300,90 @@
     </div>
   </div>
 
+  {# ── Wiki section (read-only) ── #}
+  {% if not item.deleted_at %}
+  <div class="rounded-lg border border-gray-200 dark:border-gray-800
+              bg-white dark:bg-gray-900 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-gray-200 dark:border-gray-800">
+      <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ t("wiki.title") }}</h2>
+      {% if wiki_page %}
+        <div class="flex flex-wrap items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium
+                       {% if wiki_page.stage == 'final' %}
+                         bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300
+                       {% elif wiki_page.stage == 'wontfix' %}
+                         bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400
+                       {% else %}
+                         bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300
+                       {% endif %}">
+            {{ t("wiki.stage." ~ wiki_page.stage) }}
+          </span>
+          <time datetime="{{ wiki_page.updated_at }}">{{ wiki_page.updated_at[:16] | replace('T', ' ') }}</time>
+          <span>{{ t("wiki.revision") }} {{ wiki_page.revision }}</span>
+        </div>
+      {% endif %}
+    </div>
+    <div class="px-5 py-4">
+      {% if wiki_page %}
+        {# Hidden template holding raw markdown #}
+        <script type="text/template" id="wiki-md-source">{{ wiki_page.body }}</script>
+        <div id="wiki-md-rendered"
+             class="prose prose-sm dark:prose-invert max-w-none
+                    prose-headings:text-gray-900 dark:prose-headings:text-gray-100
+                    prose-headings:font-semibold
+                    prose-h1:text-xl prose-h1:border-b prose-h1:border-gray-200 prose-h1:dark:border-gray-700 prose-h1:pb-2
+                    prose-h2:text-lg
+                    prose-p:text-gray-700 prose-p:dark:text-gray-300
+                    prose-a:text-primary-600 prose-a:dark:text-primary-400
+                    prose-code:text-sm prose-code:bg-gray-100 prose-code:dark:bg-gray-800
+                    prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:font-mono
+                    prose-pre:bg-gray-50 prose-pre:dark:bg-gray-800 prose-pre:border prose-pre:border-gray-200 prose-pre:dark:border-gray-700 prose-pre:rounded-lg
+                    prose-li:text-gray-700 prose-li:dark:text-gray-300
+                    prose-blockquote:border-primary-300 prose-blockquote:dark:border-primary-700
+                    prose-img:rounded-lg prose-img:shadow-sm
+                    prose-table:text-sm
+                    prose-th:bg-gray-50 prose-th:dark:bg-gray-800
+                    prose-td:border-gray-200 prose-td:dark:border-gray-700">
+        </div>
+
+        {% if wiki_revisions %}
+          <div class="mt-5 border-t border-gray-100 dark:border-gray-800 pt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                {{ t("wiki.revisions_title") }}
+              </h3>
+              {% if wiki_has_more %}
+                <a href="/dashboard/{{ project_key }}/items/{{ item.local_id }}/wiki/revisions"
+                   class="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline">
+                  {{ t("wiki.show_all") }}
+                </a>
+              {% endif %}
+            </div>
+            <ol class="mt-2 space-y-1.5">
+              {% for rev in wiki_revisions %}
+                <li>
+                  <a href="/dashboard/{{ project_key }}/items/{{ item.local_id }}/wiki/revisions/{{ rev.revision }}"
+                     class="group inline-flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400
+                            hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+                    <span class="font-mono font-semibold text-gray-700 dark:text-gray-300 group-hover:text-primary-600 dark:group-hover:text-primary-400">
+                      {{ t("wiki.view_revision") }} {{ rev.revision }}
+                    </span>
+                    <span>{{ t("wiki.stage." ~ rev.stage) }}</span>
+                    <span>{{ rev.agent_name }}</span>
+                    <time datetime="{{ rev.created_at }}">{{ rev.created_at[:16] | replace('T', ' ') }}</time>
+                  </a>
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="text-sm text-gray-400 dark:text-gray-600 italic">{{ t("wiki.missing") }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
   <div class="rounded-lg border border-gray-200 dark:border-gray-800
               bg-white dark:bg-gray-900 shadow-sm">
     <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-gray-200 dark:border-gray-800">
@@ -719,12 +803,25 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  // Render markdown body
-  var sourceEl = document.getElementById('md-source');
-  var renderEl = document.getElementById('md-rendered');
-  if (sourceEl && renderEl) {
+  // Render markdown bodies from hidden templates
+  var markdownPairs = [
+    { source: 'md-source', rendered: 'md-rendered', blankLinks: false },
+    { source: 'wiki-md-source', rendered: 'wiki-md-rendered', blankLinks: true }
+  ];
+  markdownPairs.forEach(function(pair) {
+    var sourceEl = document.getElementById(pair.source);
+    var renderEl = document.getElementById(pair.rendered);
+    if (!sourceEl || !renderEl) {
+      return;
+    }
     renderEl.innerHTML = marked.parse(sourceEl.textContent);
-  }
+    if (pair.blankLinks) {
+      renderEl.querySelectorAll('a').forEach(function(link) {
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+      });
+    }
+  });
 });
 </script>
 {% endblock %}
