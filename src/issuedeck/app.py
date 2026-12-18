@@ -27,8 +27,8 @@ from issuedeck.features.items.routes import router as items_router
 from issuedeck.features.projects.routes import router as projects_router
 from issuedeck.features.relationships.routes import router as relationships_router
 from issuedeck.features.search.routes import router as search_router
-from issuedeck.features.work_sessions.routes import router as work_sessions_router
 from issuedeck.features.wiki.routes import router as wiki_router
+from issuedeck.features.work_sessions.routes import router as work_sessions_router
 
 
 def _build_registry(server_toml: Path) -> ConfigRegistry:

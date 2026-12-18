@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from issuedeck.core.config import ConfigRegistry
 from issuedeck.core.errors import ItemNotFound, WikiPageNotFound
 from issuedeck.core.pagination import decode_cursor, encode_cursor
-from issuedeck.features.items.models import Item, WikiPage, WikiPageRevision
+from issuedeck.features.items.models import WikiPage, WikiPageRevision
 from issuedeck.features.items.repo import ItemRepo
 from issuedeck.features.wiki.repo import WikiPageRepo
 from issuedeck.features.wiki.schemas import (
@@ -18,8 +18,8 @@ from issuedeck.features.wiki.schemas import (
     WikiPageDeleteOut,
     WikiPageListResponse,
     WikiPageOut,
-    WikiPageRevisionsResponse,
     WikiPageRevisionOut,
+    WikiPageRevisionsResponse,
     WikiPageSummary,
     WikiPageUpsertOut,
 )
@@ -165,14 +165,14 @@ class WikiPageService:
             project_key,
             stages=stages,
             local_id=local_id,
-            limit=limit,
+            limit=limit + 1,
             after_updated_at=after_ts,
             after_pk=after_pk,
         )
+        has_more = len(rows) > limit
+        rows = rows[:limit]
         next_cursor = (
-            encode_cursor(rows[-1].updated_at, rows[-1].id)
-            if len(rows) == limit
-            else None
+            encode_cursor(rows[-1].updated_at, rows[-1].id) if has_more else None
         )
         return WikiPageListResponse(
             pages=[self._to_summary(row) for row in rows],
