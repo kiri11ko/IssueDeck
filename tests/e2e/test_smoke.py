@@ -446,3 +446,54 @@ async def test_scoped_tokens_allow_and_deny_requests(app_ctx):
 
     r = await app_ctx.get("/dashboard/test", headers=agent_headers)
     assert r.status_code == 403
+
+
+async def test_scoped_tokens_gate_wiki_pages(app_ctx):
+    read_headers = {"Authorization": "Bearer read-tok"}
+    agent_headers = {"Authorization": "Bearer agent-tok"}
+
+    r = await app_ctx.post(
+        "/api/v1/projects/test/items",
+        headers=agent_headers,
+        json={"kind": "feature", "title": "Wiki smoke host"},
+    )
+    assert r.status_code == 201, r.text
+    local_id = r.json()["local_id"]
+
+    r = await app_ctx.put(
+        f"/api/v1/projects/test/wiki/pages/{local_id}",
+        headers=read_headers,
+        json={"body": "read token cannot write", "agent_name": "codex"},
+    )
+    assert r.status_code == 403
+    assert r.json()["error"]["code"] == "forbidden"
+
+    r = await app_ctx.put(
+        f"/api/v1/projects/test/wiki/pages/{local_id}",
+        headers=agent_headers,
+        json={"body": "agent page body", "agent_name": "codex"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["changed"] is True
+    assert r.json()["page"]["revision"] == 1
+
+    r = await app_ctx.get(
+        f"/api/v1/projects/test/wiki/pages/{local_id}",
+        headers=read_headers,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["body"] == "agent page body"
+
+    r = await app_ctx.delete(
+        f"/api/v1/projects/test/wiki/pages/{local_id}",
+        headers=read_headers,
+    )
+    assert r.status_code == 403
+    assert r.json()["error"]["code"] == "forbidden"
+
+    r = await app_ctx.delete(
+        f"/api/v1/projects/test/wiki/pages/{local_id}",
+        headers=agent_headers,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["revisions_deleted"] == 1
