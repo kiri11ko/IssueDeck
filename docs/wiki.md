@@ -117,6 +117,27 @@ issuedeck wiki-delete --local-id FEAT-0001
 `wiki-put` prints the resulting `revision` and `changed` flag; the agent
 name defaults to `ISSUEDECK_AGENT_NAME`.
 
+## Dashboard (read-only)
+
+The dashboard renders wiki pages for humans. It is strictly read-only —
+editing still goes through REST or the CLI.
+
+- **Item card** (`/dashboard/{project}/items/{id}`) — a Wiki card shows the
+  current body (rendered markdown; links open in a new tab), the stage
+  badge, the last update time, the current revision number, and the five
+  most recent revisions with links to each. Items without a page show a
+  single quiet line. The card is hidden for soft-deleted items.
+- **Project wiki page** (`/dashboard/{project}/wiki`) — a table of all
+  pages in the project (item code, title, stage, updated), filterable by
+  stage checkboxes and a free-text query over local id and title, with
+  cursor pagination. Sidebar gets a Wiki entry between Search and the
+  imports.
+- **Revision viewer** (`/dashboard/{project}/items/{id}/wiki/revisions`,
+  and `.../revisions/{n}` for one revision) — full history and a single
+  snapshot rendered like the card.
+- **Home** — a Wiki card lists the ten most recently updated pages across
+  all projects, each linking to the item card.
+
 ## Token Permissions
 
 Wiki routes follow the standard API rules — no extra configuration:
@@ -129,6 +150,11 @@ Wiki routes follow the standard API rules — no extra configuration:
 
 The Docker image runs `alembic upgrade head` on start, so deploying the
 `0.8.0-kl.2` image applies `0007_kl_wiki` automatically.
+
+The `0.8.0-kl.3` image adds no migrations over `kl.2` — the dashboard wiki
+tab is code and templates only. To roll back, point `ISSUEDECK_IMAGE` in
+`.env` back at the previous image tag and run `docker compose up -d`; the
+database stays untouched.
 
 Two rollback paths, both verified by tests but neither executed on a live
 database yet:
@@ -175,8 +201,6 @@ rebase:
 
 ## Not Included
 
-- No dashboard UI yet — pages are reachable through REST, MCP-agnostic, and
-  the CLI only.
 - No diff rendering between revisions (bodies are stored verbatim).
 - No per-project page templates or front matter parsing.
 - No FTS indexing of page bodies (item search does not cover wiki content).

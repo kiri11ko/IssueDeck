@@ -16,6 +16,12 @@
 
 ![IssueDeck 事项详情和外部链接](assets/gallery/item-detail.webp)
 
+## 维基
+
+仪表盘中的维基标签页（只读）：KLRTASK 事项卡片，展示渲染后的维基页面、阶段徽章和版本历史。
+
+![IssueDeck 事项详情中的维基卡片](assets/gallery/wiki.webp)
+
 ## 搜索
 
 ![IssueDeck 搜索结果](assets/gallery/search.webp)
