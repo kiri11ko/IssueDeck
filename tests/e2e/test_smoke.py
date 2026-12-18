@@ -117,6 +117,16 @@ async def test_dashboard_requires_login_cookie(app_ctx):
     assert r.status_code == 303
     assert r.headers["location"].startswith("/dashboard/login?next=")
 
+    # New wiki dashboard routes must also require a session
+    for url in (
+        "/dashboard/test/wiki",
+        "/dashboard/test/items/X/wiki/revisions",
+        "/dashboard/test/items/X/wiki/revisions/1",
+    ):
+        r = await app_ctx.get(url, follow_redirects=False)
+        assert r.status_code == 303, url
+        assert r.headers["location"].startswith("/dashboard/login?next="), url
+
     r = await app_ctx.post(
         "/dashboard/login",
         data={"token": "wrong", "next": "/dashboard/test"},
